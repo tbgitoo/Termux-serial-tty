@@ -75,7 +75,8 @@ cdc_acm::factory cdc_acm::_factory;
 driver *cdc_acm::factory::create(libusb_device_handle *handle,
                                  uint8_t ifc) const throw(error_t) {
   static constexpr const uint32_t table[] = {
-      devid32(0x27a6, 0x0002), // iRobot Roomba 980
+        devid32(0x27a6, 0x0002), // iRobot Roomba 980
+        devid32(0x239a, 0x8018), // Adafruit Circuit Playground Express
   };
   device_id did = devid(handle);
   uint32_t id = devid32(did);
