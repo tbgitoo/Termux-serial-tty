@@ -689,7 +689,6 @@ public:
 
 	file_channel* find(const channel& ch) noexcept {
 		for(auto i : child_list) {
-			log.d(__,"i=%p", (file_channel*) i);
 			if( i != nullptr && i->equals(ch) ) {
 				if( util::find(delete_list, i) == delete_list.end())
 					return i;

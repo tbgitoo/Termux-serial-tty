@@ -112,7 +112,7 @@ int main(int argc, char **argv) {
   chnl.fd_read = master;
   chnl.fd_write = master;
 
-  context::setloglevel(loglevel_t::debug);
+  context::setloglevel(loglevel_t::info);
 
   context ctx;
   int res, status = 0;
