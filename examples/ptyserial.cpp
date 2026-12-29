@@ -101,8 +101,8 @@ int main(int argc, char **argv) {
     wait(NULL);
     exit(0);
   }
-  // Parent process
-  fprintf(stderr, "PTY created: %s\n", ptyname);
+  // Parent process (ptyname is the PTY slave path from forkpty)
+  fprintf(stderr, "PTY_SLAVE=%s\n", ptyname);
   int slave_fd = open(ptyname, O_RDWR | O_NOCTTY);
   if (slave_fd < 0) {
     perror("open slave pty");
