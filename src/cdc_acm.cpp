@@ -4,11 +4,16 @@
  *  Roomba 980 (VID 27a6:0002) のエンドポイント構成:
  *    ifc=0 class=0x02 (CDC Control)  ep=0x82 (Interrupt IN)
  *    ifc=1 class=0x0a (CDC Data)     ep=0x81 (Bulk IN), ep=0x03 (Bulk OUT)
+ *
+ *  Adafruit Circuit Playground Express (VID 239a:8018):
+ *    ifc=1 class=0x0a (CDC Data)     ep=0x83 (Bulk IN), ep=0x02 (Bulk OUT)
  */
 #include "usbuart.hpp"
 #include <endian.h>
 #include <libusb.h>
 namespace usbuart {
+static const struct interface roomba980_ifc = {0x81, 0x03, 64};
+static const struct interface adafruit_cpx_ifc = {0x83, 0x02, 64};
 // CDC ACM クラス定義 (USB CDC spec 1.1)
 static constexpr uint8_t CDC_SET_LINE_CODING = 0x20;
 static constexpr uint8_t CDC_SET_CONTROL_LINE_STATE = 0x22;
@@ -24,7 +29,6 @@ struct __attribute__((packed)) cdc_line_coding {
 };
 class cdc_acm : public generic {
 public:
-  static const struct interface _ifc;
   void setbaudrate(baudrate_t baudrate) const throw(error_t) {
     (void)baudrate;
   }
@@ -38,8 +42,9 @@ public:
   void read_callback(libusb_transfer *, size_t &pos) noexcept { pos = 0; }
   ~cdc_acm() noexcept {}
 private:
-  inline cdc_acm(libusb_device_handle *d, uint8_t ifnum) throw(error_t)
-      : generic(d, _ifc, ifnum) {}
+  inline cdc_acm(libusb_device_handle *d, const struct interface &bulk_ifc,
+                 uint8_t ifnum) throw(error_t)
+      : generic(d, bulk_ifc, ifnum) {}
   void set_line_coding(const eia_tia_232_info &info) const throw(error_t) {
     cdc_line_coding lc;
     lc.dwDTERate = htole32(info.baudrate);
@@ -70,7 +75,6 @@ private:
     driver *create(libusb_device_handle *, uint8_t) const throw(error_t);
   } _factory;
 };
-const struct interface cdc_acm::_ifc = {0x81, 0x03, 64};
 cdc_acm::factory cdc_acm::_factory;
 driver *cdc_acm::factory::create(libusb_device_handle *handle,
                                  uint8_t ifc) const throw(error_t) {
@@ -108,7 +112,8 @@ int rd0 = libusb_detach_kernel_driver(handle, 0);
     throw error_t::interface_busy;
   }
 
-  // claim済みなので claim_interface() は呼ばない
-  return new cdc_acm(handle, 1);
+  const struct interface &bulk_ifc =
+      id == devid32(0x239a, 0x8018) ? adafruit_cpx_ifc : roomba980_ifc;
+  return new cdc_acm(handle, bulk_ifc, 1);
 }
 } // namespace usbuart
